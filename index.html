@@ -1,0 +1,1550 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoMaster Pro - Calculateur L2 Géographie</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Écran de Connexion -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="logo-icon">🌍</div>
+            <h1>GeoMaster Pro</h1>
+            <p class="subtitle">Calculateur de Crédits - Licence 2 Géographie</p>
+            
+            <div class="code-input-group">
+                <input type="password" class="code-input" id="accessCode" placeholder="••••••••" maxlength="8">
+            </div>
+            
+            <button class="btn-primary" onclick="verifyCode()">
+                Accéder à l'application
+            </button>
+            
+            <p class="hint">Entrez le code d'accès fourni par l'administrateur</p>
+            
+            <div class="author-tag">
+                Développé par <strong>Jah Kob</strong> • L2 Géographie
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Principale -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>Tableau de Bord L2</h1>
+                <p>Tronc Commun - Responsable: M. Serge Tovo ANDRIAMPENITRA</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="globalAverage">--</div>
+                    <div class="stat-label">Moyenne Générale</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCredits">--</div>
+                    <div class="stat-label">Crédits Validés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="validationRate">--%</div>
+                    <div class="stat-label">Taux Validation</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglets -->
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="switchTab('s3')">
+                📖 Semestre 3
+                <span class="badge">30 ECTS</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('s4')">
+                📖 Semestre 4
+                <span class="badge">30 ECTS</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('all')">
+                📊 Vue Globale
+            </button>
+        </div>
+
+        <!-- Semestre 3 -->
+        <div class="semester-content active" id="semestre3">
+            <div class="ue-grid" id="s3Grid"></div>
+        </div>
+
+        <!-- Semestre 4 -->
+        <div class="semester-content" id="semestre4">
+            <div class="ue-grid" id="s4Grid"></div>
+        </div>
+
+        <!-- Vue Globale -->
+        <div class="semester-content" id="globalView">
+            <div class="summary-section">
+                <div class="summary-header">
+                    <h2>Résumé Annuel L2</h2>
+                    <div class="global-status" id="globalStatus"></div>
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-value" id="yearAverage">--</div>
+                        <div class="summary-label">Moyenne Annuelle</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" id="creditsS3">--</div>
+                        <div class="summary-label">Crédits S3</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" id="creditsS4">--</div>
+                        <div class="summary-label">Crédits S4</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" id="totalYearCredits">--</div>
+                        <div class="summary-label">Total Annuel</div>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-header">
+                        <span>Progression vers la Licence</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="resetAll()">
+                🔄 Réinitialiser
+            </button>
+            <button class="btn btn-success" onclick="exportResults()">
+                💾 Exporter CSV
+            </button>
+            <button class="btn btn-secondary" onclick="logout()">
+                🔒 Déconnexion
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // Données des UE et EC (basées sur vos photos)
+        const data = {
+            s3: [
+                {
+                    code: "UE1-L2PCS3/MNT",
+                    name: "Milieux naturels tropicaux",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 12,
+                    ecs: [
+                        { name: "Climatologie tropicale", prof: "Mme F. RALINIRINA", credits: 3 },
+                        { name: "Morphogenèse-Pédogenèse", prof: "Mme R. RAZAFIMAHEFA - M. M. ANDRIAMAHZONORO", credits: 3 },
+                        { name: "Biogéographie des régions tropicales", prof: "Mme R. VOLOLONIRAINY", credits: 3 },
+                        { name: "Voyage d'études", prof: "M. J. RAVALISON", credits: 3 }
+                    ]
+                },
+                {
+                    code: "UE2-L2PCS3/GGEOM",
+                    name: "Géographie et Géologie de Madagascar",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 9,
+                    ecs: [
+                        { name: "Région côtière orientale malgache", prof: "M. L.-M. RASAMIMANANA", credits: 3 },
+                        { name: "Région côtière occidentale malgache", prof: "Mme D. RAKOTONAVALONA", credits: 3 },
+                        { name: "Géologie de Madagascar I", prof: "Mme R. RAZAFIMAHEFA - M. M. ANDRIAMAHZONORO", credits: 3 }
+                    ]
+                },
+                {
+                    code: "UE3-L2PCS3/SES",
+                    name: "Société, Espace et Santé",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 9,
+                    ecs: [
+                        { name: "Sociétés et espaces tropicaux", prof: "M. L.-M. RASAMIMANANA", credits: 3 },
+                        { name: "Introduction à la Géographie de la Santé", prof: "Mme Y. RAHARILANTOSOA", credits: 3 },
+                        { name: "Méthode de travail III", prof: "Mme L. MIAKATRA", credits: 3 }
+                    ]
+                }
+            ],
+            s4: [
+                {
+                    code: "UE5-L2PCS4/GET2",
+                    name: "Géographies extra-tropicales",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 9,
+                    ecs: [
+                        { name: "Géographie de l'Afrique ou de l'Europe", prof: "M. L.-M. RASAMIMANANA", credits: 2 },
+                        { name: "Géographie de l'Asie ou de l'Amérique", prof: "Mme L. MIAKATRA", credits: 2 },
+                        { name: "Cartographie II", prof: "Mme D. RAKOTONAVALONA", credits: 3 },
+                        { name: "Risques et catastrophes naturels", prof: "Mme S. RANDRIAMANAMPISOA", credits: 2 }
+                    ]
+                },
+                {
+                    code: "UE6-L2PCS4/GTOG2",
+                    name: "Géographie thématique et outils",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 9,
+                    ecs: [
+                        { name: "Géographie du sous-développement", prof: "Mme D. RAKOTONAVALONA", credits: 3 },
+                        { name: "Initiation à la Décentralisation", prof: "M. G. RATSIMANDRATRA", credits: 3 },
+                        { name: "Espaces et aménagement", prof: "M. S. T. ANDRIAMPENITRA", credits: 3 }
+                    ]
+                },
+                {
+                    code: "UE7-L2PCS4/EH",
+                    name: "Économie, Histoire",
+                    responsible: "M. Serge Tovo ANDRIAMPENITRA",
+                    credits: 9,
+                    ecs: [
+                        { name: "Sciences économiques", prof: "M. H. ANDRIANJAKAMANANA", credits: 2 },
+                        { name: "Histoire. Royaumes de Madagascar", prof: "M. RAHELISON", credits: 2 },
+                        { name: "Géographie de la circulation", prof: "M. L.-M. RASAMIMANANA", credits: 2.5 },
+                        { name: "Informatique", prof: "M. S. T. ANDRIAMPENITRA", credits: 2.5 }
+                    ]
+                }
+            ]
+        };
+
+        // État
+        let grades = JSON.parse(localStorage.getItem('geoMasterGrades')) || {};
+        const ACCESS_CODE = "JAHKOBL2";
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSemester('s3', 's3Grid');
+            renderSemester('s4', 's4Grid');
+            
+            Object.keys(grades).forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.value = grades[id];
+                    validateInput(input);
+                }
+            });
+            
+            calculateAll();
+            
+            document.getElementById('accessCode').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') verifyCode();
+            });
+        });
+
+        function verifyCode() {
+            const input = document.getElementById('accessCode');
+            const code = input.value.toUpperCase();
+            
+            if (code === ACCESS_CODE) {
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('appContainer').classList.add('visible');
+                showToast('Bienvenue sur GeoMaster Pro!', 'success');
+            } else {
+                input.classList.add('error');
+                setTimeout(() => input.classList.remove('error'), 500);
+                input.value = '';
+                input.focus();
+                showToast('Code incorrect', 'error');
+            }
+        }
+
+        function logout() {
+            document.getElementById('loginOverlay').classList.remove('hidden');
+            document.getElementById('appContainer').classList.remove('visible');
+            document.getElementById('accessCode').value = '';
+        }
+
+        function renderSemester(semester, containerId) {
+            const container = document.getElementById(containerId);
+            const ues = data[semester];
+            
+            container.innerHTML = ues.map((ue, ueIndex) => `
+                <div class="ue-card" id="${semester}-ue${ueIndex}">
+                    <div class="ue-header">
+                        <div class="ue-title-group">
+                            <h3>${ue.name}</h3>
+                            <span class="ue-code">${ue.code}</span>
+                            <div>Responsable: ${ue.responsible}</div>
+                        </div>
+                        <div class="ue-average">
+                            <div class="average-value" id="${semester}-ue${ueIndex}-avg">--</div>
+                            <div class="average-label">Moyenne UE</div>
+                        </div>
+                    </div>
+                    <div class="ec-list">
+                        ${ue.ecs.map((ec, ecIndex) => `
+                            <div class="ec-row">
+                                <div class="ec-info">
+                                    <span class="ec-name">${ec.name}</span>
+                                    <span class="ec-prof">${ec.prof}</span>
+                                </div>
+                                <span class="ec-credits">${ec.credits} ECTS</span>
+                                <input type="number" 
+                                       class="ec-input" 
+                                       id="${semester}-${ueIndex}-${ecIndex}"
+                                       placeholder="/20"
+                                       min="0" 
+                                       max="20" 
+                                       step="0.25"
+                                       oninput="handleGrade(this)">
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleGrade(input) {
+            validateInput(input);
+            grades[input.id] = input.value;
+            localStorage.setItem('geoMasterGrades', JSON.stringify(grades));
+            calculateAll();
+        }
+
+        function validateInput(input) {
+            const value = parseFloat(input.value);
+            input.classList.remove('valid', 'invalid');
+            
+            if (input.value === '') return;
+            
+            if (value >= 0 && value <= 20) {
+                input.classList.add(value >= 10 ? 'valid' : 'invalid');
+            }
+        }
+
+        function calculateAll() {
+            let totalPoints = 0;
+            let totalCredits = 0;
+            let validatedCredits = 0;
+            
+            ['s3', 's4'].forEach(semester => {
+                data[semester].forEach((ue, ueIndex) => {
+                    let ueSum = 0;
+                    let ueCredits = 0;
+                    let hasGrades = false;
+                    
+                    ue.ecs.forEach((ec, ecIndex) => {
+                        const input = document.getElementById(`${semester}-${ueIndex}-${ecIndex}`);
+                        const grade = parseFloat(input?.value);
+                        
+                        if (!isNaN(grade)) {
+                            ueSum += grade * ec.credits;
+                            ueCredits += ec.credits;
+                            hasGrades = true;
+                            totalPoints += grade * ec.credits;
+                            totalCredits += ec.credits;
+                            if (grade >= 10) validatedCredits += ec.credits;
+                        }
+                    });
+                    
+                    const ueAvg = hasGrades && ueCredits > 0 ? (ueSum / ueCredits).toFixed(2) : '--';
+                    const avgElement = document.getElementById(`${semester}-ue${ueIndex}-avg`);
+                    const card = document.getElementById(`${semester}-ue${ueIndex}`);
+                    
+                    if (avgElement) {
+                        avgElement.textContent = ueAvg;
+                        avgElement.className = 'average-value ' + 
+                            (ueAvg >= 10 ? 'success' : ueAvg >= 8 ? 'warning' : 'danger');
+                    }
+                    
+                    if (card) {
+                        card.classList.remove('validated', 'failed');
+                        if (ueAvg !== '--') {
+                            card.classList.add(ueAvg >= 10 ? 'validated' : 'failed');
+                        }
+                    }
+                });
+            });
+            
+            const globalAvg = totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : '--';
+            document.getElementById('globalAverage').textContent = globalAvg;
+            document.getElementById('totalCredits').textContent = validatedCredits + '/60';
+            document.getElementById('validationRate').textContent = 
+                totalCredits > 0 ? Math.round((validatedCredits / 60) * 100) + '%' : '--%';
+            
+            updateYearSummary();
+        }
+
+        function updateYearSummary() {
+            let s3Credits = 0, s4Credits = 0;
+            let s3Points = 0, s4Points = 0;
+            let s3Total = 0, s4Total = 0;
+            
+            data.s3.forEach((ue, ueIndex) => {
+                ue.ecs.forEach((ec, ecIndex) => {
+                    const grade = parseFloat(document.getElementById(`s3-${ueIndex}-${ecIndex}`)?.value);
+                    if (!isNaN(grade)) {
+                        s3Points += grade * ec.credits;
+                        s3Total += ec.credits;
+                        if (grade >= 10) s3Credits += ec.credits;
+                    }
+                });
+            });
+            
+            data.s4.forEach((ue, ueIndex) => {
+                ue.ecs.forEach((ec, ecIndex) => {
+                    const grade = parseFloat(document.getElementById(`s4-${ueIndex}-${ecIndex}`)?.value);
+                    if (!isNaN(grade)) {
+                        s4Points += grade * ec.credits;
+                        s4Total += ec.credits;
+                        if (grade >= 10) s4Credits += ec.credits;
+                    }
+                });
+            });
+            
+            const yearAvg = (s3Total + s4Total) > 0 ? 
+                ((s3Points + s4Points) / (s3Total + s4Total)).toFixed(2) : '--';
+            
+            document.getElementById('yearAverage').textContent = yearAvg;
+            document.getElementById('creditsS3').textContent = s3Credits + '/30';
+            document.getElementById('creditsS4').textContent = s4Credits + '/30';
+            document.getElementById('totalYearCredits').textContent = (s3Credits + s4Credits) + '/60';
+            
+            const progress = Math.round(((s3Credits + s4Credits) / 60) * 100);
+            document.getElementById('progressPercent').textContent = progress + '%';
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            const statusDiv = document.getElementById('globalStatus');
+            const totalVal = s3Credits + s4Credits;
+            
+            if (totalVal >= 60) {
+                statusDiv.innerHTML = '<div class="status-badge success">✅ Licence Validée</div>';
+            } else if (totalVal >= 30) {
+                statusDiv.innerHTML = '<div class="status-badge success">✅ En cours</div>';
+            } else {
+                statusDiv.innerHTML = '<div class="status-badge danger">⚠️ En progression</div>';
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.tab-btn').classList.add('active');
+            
+            document.querySelectorAll('.semester-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            if (tab === 'all') {
+                document.getElementById('globalView').classList.add('active');
+                document.getElementById('semestre3').classList.add('active');
+                document.getElementById('semestre4').classList.add('active');
+                document.getElementById('s3Grid').style.display = 'grid';
+                document.getElementById('s4Grid').style.display = 'grid';
+            } else {
+                document.getElementById('semestre3').classList.remove('active');
+                document.getElementById('semestre4').classList.remove('active');
+                document.getElementById('globalView').classList.remove('active');
+                document.getElementById('s3Grid').style.display = 'none';
+                document.getElementById('s4Grid').style.display = 'none';
+                document.getElementById(`semestre${tab}`).classList.add('active');
+                document.getElementById(`${tab}Grid`).style.display = 'grid';
+            }
+        }
+
+        function resetAll() {
+            if (confirm('Réinitialiser toutes les notes ?')) {
+                document.querySelectorAll('.ec-input').forEach(input => {
+                    input.value = '';
+                    input.classList.remove('valid', 'invalid');
+                });
+                grades = {};
+                localStorage.removeItem('geoMasterGrades');
+                calculateAll();
+                showToast('Notes réinitialisées', 'success');
+            }
+        }
+
+        function exportResults() {
+            let csv = 'UE,EC,Professeur,Crédits,Note,Validation\n';
+            
+            ['s3', 's4'].forEach(semester => {
+                csv += `\n=== SEMESTRE ${semester === 's3' ? '3' : '4'} ===\n`;
+                data[semester].forEach((ue, ueIndex) => {
+                    ue.ecs.forEach((ec, ecIndex) => {
+                        const grade = document.getElementById(`${semester}-${ueIndex}-${ecIndex}`)?.value || '';
+                        const status = grade && parseFloat(grade) >= 10 ? 'VALIDÉ' : grade ? 'NON VALIDÉ' : '';
+                        csv += `"${ue.name}","${ec.name}","${ec.prof}",${ec.credits},"${grade}","${status}"\n`;
+                    });
+                });
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `resultats_L2_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            
+            showToast('Export réussi!', 'success');
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${type === 'success' ? '✓' : '✕'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
+<style>/* ============================================
+   GeoMaster Pro - Thème Noir & Feuilles Vertes
+   Auteur: Jah Kob L2
+   ============================================ */
+
+/* Variables du thème */
+:root {
+    --bg-dark: #0a0a0a;
+    --bg-card: #141414;
+    --bg-elevated: #1a1a1a;
+    --bg-hover: #242424;
+    
+    --green-primary: #22c55e;
+    --green-light: #4ade80;
+    --green-dark: #16a34a;
+    --green-glow: rgba(34, 197, 94, 0.3);
+    
+    --accent-gold: #eab308;
+    --accent-orange: #f97316;
+    
+    --text-primary: #f5f5f5;
+    --text-secondary: #a3a3a3;
+    --text-muted: #737373;
+    
+    --border-subtle: #262626;
+    --border-green: #22c55e;
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.7);
+    --shadow-glow: 0 0 20px rgba(34, 197, 94, 0.2);
+    
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+}
+
+/* Reset et base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* Arrière-plan avec feuilles vertes */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        /* Feuille 1 - grande */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 C20 20 10 50 15 80 C20 60 30 50 50 45 C70 50 80 60 85 80 C90 50 80 20 50 5Z' fill='%2316a34a' opacity='0.08'/%3E%3Cpath d='M50 5 L50 45' stroke='%2322c55e' stroke-width='0.5' opacity='0.1'/%3E%3C/svg%3E"),
+        /* Feuille 2 - moyenne */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10 C25 25 15 50 20 75 C25 60 35 50 50 45 C65 50 75 60 80 75 C85 50 75 25 50 10Z' fill='%23158503' opacity='0.06'/%3E%3C/svg%3E"),
+        /* Feuille 3 - petite */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='50' rx='30' ry='40' fill='%234ade80' opacity='0.04'/%3E%3C/svg%3E");
+    background-size: 300px 300px, 200px 200px, 150px 150px;
+    background-position: 
+        10% 20%, 
+        80% 60%, 
+        40% 80%;
+    background-repeat: repeat;
+    pointer-events: none;
+    z-index: -2;
+    animation: leafFloat 20s ease-in-out infinite;
+}
+
+/* Overlay gradient pour profondeur */
+body::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        radial-gradient(ellipse at top left, rgba(34, 197, 94, 0.05) 0%, transparent 50%),
+        radial-gradient(ellipse at bottom right, rgba(22, 163, 74, 0.05) 0%, transparent 50%),
+        radial-gradient(ellipse at center, transparent 0%, var(--bg-dark) 100%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+@keyframes leafFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+}
+
+/* ============================================
+   ÉCRAN DE CONNEXION
+   ============================================ */
+
+.login-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        linear-gradient(135deg, rgba(10, 10, 10, 0.98) 0%, rgba(20, 30, 20, 0.98) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 C20 20 10 50 15 80 C20 60 30 50 50 45 C70 50 80 60 85 80 C90 50 80 20 50 5Z' fill='%2322c55e' opacity='0.1'/%3E%3C/svg%3E");
+    background-size: cover, 400px 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.login-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.login-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    padding: 3rem;
+    border-radius: var(--radius-xl);
+    box-shadow: 
+        var(--shadow-lg),
+        0 0 40px rgba(34, 197, 94, 0.1);
+    text-align: center;
+    max-width: 420px;
+    width: 90%;
+    animation: slideUp 0.6s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--green-dark), var(--green-primary), var(--green-light));
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.logo-icon {
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-primary) 50%, var(--green-light) 100%);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 2.8rem;
+    color: var(--bg-dark);
+    box-shadow: 
+        0 10px 40px -10px var(--green-glow),
+        0 0 0 4px rgba(34, 197, 94, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.logo-icon::after {
+    content: '🍃';
+    position: absolute;
+    font-size: 1.2rem;
+    bottom: 5px;
+    right: 5px;
+    opacity: 0.5;
+}
+
+.login-card h1 {
+    font-size: 1.9rem;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.login-card .subtitle {
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+}
+
+.code-input-group {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.code-input {
+    width: 100%;
+    padding: 1.2rem 1.5rem;
+    font-size: 1.3rem;
+    letter-spacing: 0.4em;
+    text-align: center;
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.code-input:focus {
+    outline: none;
+    border-color: var(--green-primary);
+    background: var(--bg-card);
+    box-shadow: 0 0 0 4px var(--green-glow);
+}
+
+.code-input.error {
+    border-color: #ef4444;
+    animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 1.1rem 2rem;
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-primary) 100%);
+    color: var(--bg-dark);
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px -3px var(--green-glow);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px var(--green-glow);
+    background: linear-gradient(135deg, var(--green-primary) 0%, var(--green-light) 100%);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.hint {
+    margin-top: 1.2rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.author-tag {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.author-tag strong {
+    color: var(--green-primary);
+    font-weight: 600;
+}
+
+/* ============================================
+   APPLICATION PRINCIPALE
+   ============================================ */
+
+.app-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.app-container.visible {
+    display: block;
+    opacity: 1;
+}
+
+/* Header */
+.header {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--green-dark), var(--green-primary), var(--green-light));
+}
+
+.header-left h1 {
+    font-size: 2rem;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.header-left h1::before {
+    content: '🌿';
+    font-size: 1.5rem;
+}
+
+.header-left p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+.header-stats {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.stat-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    padding: 1.2rem 1.8rem;
+    border-radius: var(--radius-lg);
+    text-align: center;
+    min-width: 130px;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    border-color: var(--green-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-glow);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--green-primary);
+    line-height: 1;
+    text-shadow: 0 0 10px var(--green-glow);
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+
+/* Onglets */
+.tabs-container {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.tab-btn {
+    padding: 1rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.tab-btn::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    background: var(--green-primary);
+    transition: height 0.3s ease;
+    opacity: 0.1;
+}
+
+.tab-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--green-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.tab-btn:hover::before {
+    height: 100%;
+}
+
+.tab-btn.active {
+    background: var(--green-primary);
+    color: var(--bg-dark);
+    border-color: var(--green-primary);
+    box-shadow: 0 4px 15px -3px var(--green-glow);
+}
+
+.tab-btn.active .badge {
+    background: rgba(0, 0, 0, 0.2);
+    color: var(--bg-dark);
+}
+
+.tab-btn .badge {
+    background: var(--bg-elevated);
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+/* Contenu des semestres */
+.semester-content {
+    display: none;
+}
+
+.semester-content.active {
+    display: block;
+    animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Grille UE */
+.ue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.ue-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 1.8rem;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.ue-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--border-subtle);
+    transition: background 0.3s ease;
+}
+
+.ue-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--border-subtle);
+}
+
+.ue-card.validated {
+    border-color: var(--green-primary);
+    box-shadow: 0 0 0 1px var(--green-primary), var(--shadow-glow);
+}
+
+.ue-card.validated::before {
+    background: var(--green-primary);
+}
+
+.ue-card.failed {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 1px #ef4444, 0 0 20px rgba(239, 68, 68, 0.2);
+}
+
+.ue-card.failed::before {
+    background: #ef4444;
+}
+
+.ue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.ue-title-group h3 {
+    font-size: 1.15rem;
+    color: var(--text-primary);
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.ue-code {
+    font-size: 0.8rem;
+    color: var(--green-primary);
+    font-family: 'Courier New', monospace;
+    background: rgba(34, 197, 94, 0.1);
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+}
+
+.ue-title-group div:last-child {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.ue-average {
+    text-align: right;
+}
+
+.average-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1;
+    transition: all 0.3s ease;
+}
+
+.average-value.success { 
+    color: var(--green-primary);
+    text-shadow: 0 0 10px var(--green-glow);
+}
+
+.average-value.warning { 
+    color: var(--accent-orange);
+    text-shadow: 0 0 10px rgba(249, 115, 22, 0.3);
+}
+
+.average-value.danger { 
+    color: #ef4444;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+}
+
+.average-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 0.25rem;
+    font-weight: 600;
+}
+
+/* Liste des EC */
+.ec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ec-row {
+    display: grid;
+    grid-template-columns: 1fr auto 100px;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    background: var(--bg-elevated);
+    border-radius: var(--radius-md);
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.ec-row:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-subtle);
+}
+
+.ec-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.ec-name {
+    font-weight: 500;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.ec-prof {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.ec-credits {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green-primary);
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.ec-input {
+    width: 100%;
+    padding: 0.7rem;
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+}
+
+.ec-input:focus {
+    outline: none;
+    border-color: var(--green-primary);
+    box-shadow: 0 0 0 3px var(--green-glow);
+}
+
+.ec-input.valid {
+    border-color: var(--green-primary);
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--green-primary);
+}
+
+.ec-input.invalid {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+/* Section Résumé */
+.summary-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem;
+    box-shadow: var(--shadow-lg);
+    margin-top: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.summary-section::before {
+    content: '🌱';
+    position: absolute;
+    top: 1.5rem;
+    right: 2rem;
+    font-size: 4rem;
+    opacity: 0.05;
+    pointer-events: none;
+}
+
+.summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.summary-header h2 {
+    color: var(--text-primary);
+    font-size: 1.6rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.global-status {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.status-badge {
+    padding: 0.8rem 1.5rem;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+}
+
+.status-badge.success {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green-primary);
+    border-color: var(--green-primary);
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+}
+
+.status-badge.danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.summary-item {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    padding: 1.8rem;
+    border-radius: var(--radius-lg);
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.summary-item:hover {
+    border-color: var(--green-primary);
+    transform: translateY(-2px);
+}
+
+.summary-value {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--green-primary);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 0 15px var(--green-glow);
+}
+
+.summary-label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Barre de progression */
+.progress-container {
+    margin-top: 1.5rem;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.progress-bar {
+    height: 12px;
+    background: var(--bg-elevated);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--border-subtle);
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-dark) 0%, var(--green-primary) 50%, var(--green-light) 100%);
+    border-radius: 10px;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    box-shadow: 0 0 10px var(--green-glow);
+}
+
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%);
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Boutons d'action */
+.actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 1rem 2rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+}
+
+.btn-secondary {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-hover);
+    border-color: var(--green-primary);
+    color: var(--green-primary);
+    transform: translateY(-2px);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-primary) 100%);
+    color: var(--bg-dark);
+    box-shadow: 0 4px 15px -3px var(--green-glow);
+    font-weight: 700;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px var(--green-glow);
+    background: linear-gradient(135deg, var(--green-primary) 0%, var(--green-light) 100%);
+}
+
+/* Toast Notifications */
+.toast-container {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    padding: 1.2rem 1.8rem;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    animation: slideInRight 0.3s ease;
+    max-width: 380px;
+    color: var(--text-primary);
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(100%); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.toast.success { 
+    border-left: 4px solid var(--green-primary);
+    background: linear-gradient(90deg, rgba(34, 197, 94, 0.1) 0%, var(--bg-card) 100%);
+}
+
+.toast.error { 
+    border-left: 4px solid #ef4444;
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-card) 100%);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .app-container {
+        padding: 1rem;
+    }
+    
+    .ue-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .ec-row {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    
+    .header {
+        flex-direction: column;
+        text-align: center;
+        padding: 1.5rem;
+    }
+    
+    .header-stats {
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .stat-card {
+        flex: 1;
+        min-width: 100px;
+    }
+    
+    .tabs-container {
+        justify-content: center;
+    }
+    
+    .tab-btn {
+        flex: 1;
+        justify-content: center;
+    }
+    
+    .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .summary-value {
+        font-size: 2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .login-card {
+        padding: 2rem 1.5rem;
+    }
+    
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .actions {
+        flex-direction: column;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Print Styles */
+@media print {
+    body {
+        background: white !important;
+        color: black !important;
+    }
+    
+    body::before, body::after {
+        display: none !important;
+    }
+    
+    .login-overlay, .tabs-container, .actions, .toast-container {
+        display: none !important;
+    }
+    
+    .app-container {
+        display: block !important;
+        opacity: 1 !important;
+        padding: 0 !important;
+    }
+    
+    .semester-content {
+        display: block !important;
+        page-break-after: always;
+    }
+    
+    .ue-card, .summary-section {
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+
+/* Scrollbar personnalisée */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--green-dark);
+    border-radius: 5px;
+    border: 2px solid var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--green-primary);
+}
+
+/* Sélection */
+::selection {
+    background: var(--green-primary);
+    color: var(--bg-dark);
+}
+</style>
